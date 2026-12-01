@@ -3,84 +3,90 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>RaftKV · Cluster dashboard</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27><circle cx=%2716%27 cy=%2716%27 r=%2713%27 fill=%27%23f5b942%27/></svg>" />
+<title>raftkv cluster</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27><rect width=%2732%27 height=%2732%27 fill=%27%23222%27/><circle cx=%2710%27 cy=%2716%27 r=%273%27 fill=%27white%27/><circle cx=%2716%27 cy=%2716%27 r=%273%27 fill=%27white%27/><circle cx=%2722%27 cy=%2716%27 r=%273%27 fill=%27white%27/></svg>" />
 <style>
+  /* Plain ops page: one table for the cluster, two logs underneath. Status shown in text first, color second. */
   :root {
-    --bg: #0d1117; --panel: #151b24; --panel-2: #1b2330; --border: #263041; --text: #e6edf3; --muted: #8b98a9;
-    --leader: #f5b942; --follower: #4f9dff; --candidate: #b07cff; --down: #f85149; --ok: #3fb950;
-    --mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+    --bg: #f7f7f5; --paper: #ffffff; --text: #1d1d1b; --muted: #6d6d68; --rule: #d6d6d0; --head: #ececE8;
+    --leader: #1d1d1b; --down: #b3261e; --ok: #2e6b30; --candidate: #8a5a00; --bar: #3d6fb6;
+    --mono: "Cascadia Mono", Consolas, "DejaVu Sans Mono", ui-monospace, monospace;
+    --sans: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 Inter, ui-sans-serif, system-ui, "Segoe UI", sans-serif; }
-  header { display: flex; align-items: center; gap: 14px; padding: 16px 28px; border-bottom: 1px solid var(--border); background: var(--panel); }
-  header h1 { font-size: 18px; margin: 0; letter-spacing: -0.01em; }
-  header .sub { color: var(--muted); font-size: 13px; }
-  .pill { font: 600 11px/1 var(--mono); padding: 5px 9px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--border); color: var(--muted); }
-  main { padding: 24px 28px 48px; max-width: 1280px; margin: 0 auto; }
-  .nodes { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
-  .node { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; position: relative; transition: border-color .2s, box-shadow .2s; }
-  .node.LEADER { border-color: var(--leader); box-shadow: 0 0 0 1px var(--leader), 0 8px 30px rgba(245,185,66,.12); }
-  .node.down { opacity: .6; border-style: dashed; }
-  .node h2 { margin: 0; font: 700 20px/1 var(--mono); display: flex; align-items: center; justify-content: space-between; }
-  .role { font: 700 11px/1 var(--mono); padding: 5px 8px; border-radius: 6px; letter-spacing: .05em; }
-  .role.LEADER { background: rgba(245,185,66,.15); color: var(--leader); }
-  .role.FOLLOWER { background: rgba(79,157,255,.15); color: var(--follower); }
-  .role.CANDIDATE { background: rgba(176,124,255,.15); color: var(--candidate); }
-  .role.DOWN { background: rgba(248,81,73,.15); color: var(--down); }
-  dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 14px 0 12px; font-family: var(--mono); font-size: 12.5px; }
-  dt { color: var(--muted); } dd { margin: 0; text-align: right; }
-  .bar { height: 6px; background: var(--panel-2); border-radius: 3px; overflow: hidden; margin: 2px 0 8px; }
-  .bar > span { display: block; height: 100%; background: var(--follower); transition: width .3s; }
-  .repl { font: 11.5px var(--mono); color: var(--muted); }
-  button { font: inherit; font-weight: 600; border-radius: 8px; border: 1px solid var(--border); background: var(--panel-2); color: var(--text); padding: 7px 12px; cursor: pointer; }
-  button:hover { border-color: #3a475c; }
-  button.danger { color: #ff9b95; } button.go { color: #7ee2a8; }
-  button:disabled { opacity: .4; cursor: default; }
-  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 20px; }
-  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
-  .panel h3 { margin: 0 0 12px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
-  input { font: 13px var(--mono); background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; min-width: 0; }
-  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  .log { font: 12px/1.6 var(--mono); height: 260px; overflow: auto; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin-top: 10px; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 var(--sans); }
+  main { max-width: 1100px; margin: 0 auto; padding: 20px 20px 48px; }
+  header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; border-bottom: 2px solid var(--text); padding-bottom: 8px; }
+  header h1 { font: 700 20px/1.2 var(--mono); margin: 0; }
+  header .sub { color: var(--muted); }
+  header .status { margin-left: auto; font-family: var(--mono); }
+  h2 { font-size: 14px; font-weight: 600; margin: 24px 0 6px; }
+  .tablewrap { overflow-x: auto; background: var(--paper); border: 1px solid var(--rule); }
+  table { border-collapse: collapse; width: 100%; font: 13px/1.4 var(--mono); }
+  th, td { padding: 7px 10px; text-align: right; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+  th { background: var(--head); font: 600 12px var(--sans); color: var(--muted); }
+  th:first-child, td:first-child, th.l, td.l { text-align: left; }
+  tr:last-child td { border-bottom: 0; }
+  tr.LEADER td { font-weight: 700; }
+  tr.LEADER td:first-child { box-shadow: inset 3px 0 0 var(--leader); }
+  tr.DOWN td { color: var(--muted); background: repeating-linear-gradient(-45deg, transparent 0 6px, rgba(0,0,0,.03) 6px 12px); }
+  .r-LEADER { color: var(--leader); } .r-FOLLOWER { color: var(--muted); font-weight: 400; } .r-CANDIDATE { color: var(--candidate); } .r-DOWN { color: var(--down); font-weight: 700; }
+  .repl { display: inline-flex; align-items: center; gap: 6px; }
+  .bar { display: inline-block; width: 70px; height: 7px; border: 1px solid var(--rule); background: var(--bg); vertical-align: middle; }
+  .bar > span { display: block; height: 100%; background: var(--bar); }
+  button { font: 13px var(--sans); border-radius: 2px; border: 1px solid #a8a8a2; background: #f2f2ef; color: var(--text); padding: 3px 10px; cursor: pointer; }
+  button:hover:not(:disabled) { background: #e6e6e1; border-color: var(--muted); }
+  button:disabled { color: #b0b0aa; border-color: var(--rule); background: transparent; cursor: default; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--bar); outline-offset: 1px; }
+  td .row { justify-content: flex-end; flex-wrap: nowrap; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .cols > div { min-width: 0; }
+  input { font: 13px var(--mono); background: var(--paper); color: var(--text); border: 1px solid #a8a8a2; border-radius: 2px; padding: 5px 8px; min-width: 0; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .log { font: 12px/1.55 var(--mono); height: 260px; overflow: auto; background: var(--paper); border: 1px solid var(--rule); padding: 6px 8px; margin-top: 8px; }
   .log div { white-space: pre-wrap; word-break: break-all; }
-  .t { color: var(--muted); } .ev-leader { color: var(--leader); } .ev-down { color: var(--down); } .ev-ok { color: var(--ok); }
-  .hint { color: var(--muted); font-size: 12.5px; margin: 8px 0 0; }
-  @media (max-width: 800px) { .grid2 { grid-template-columns: 1fr; } }
+  .t { color: var(--muted); } .ev-leader { font-weight: 700; } .ev-down { color: var(--down); } .ev-ok { color: var(--ok); }
+  .hint { color: var(--muted); font-size: 13px; margin: 6px 0 0; }
+  @media (max-width: 800px) { .cols { grid-template-columns: 1fr; } header .status { margin-left: 0; } }
 </style>
 </head>
 <body>
-<header>
-  <h1>RaftKV</h1>
-  <span class="sub">Raft consensus key-value store, live cluster view</span>
-  <span style="flex:1"></span>
-  <span class="pill" id="term-pill">term ?</span>
-  <span class="pill" id="leader-pill">leader ?</span>
-</header>
 <main>
-  <div class="nodes" id="nodes"></div>
-  <p class="hint" id="admin-hint"></p>
-  <div class="grid2">
-    <div class="panel">
-      <h3>Key-value console</h3>
-      <div class="row">
-        <input id="key" placeholder="key" value="greeting" style="flex:1" />
-        <input id="value" placeholder="value" value="hello raft" style="flex:2" />
-      </div>
-      <div class="row" style="margin-top:8px">
-        <button onclick="kv('PUT')">PUT</button>
-        <button onclick="kv('GET')">GET (linearizable)</button>
-        <button onclick="kv('DELETE')">DELETE</button>
-        <button onclick="burst()">Write 100 keys</button>
-      </div>
-      <div class="log" id="kvlog"></div>
+<header>
+  <h1>raftkv</h1>
+  <span class="sub">3-node cluster</span>
+  <span class="status"><span id="term-pill">term ?</span> &middot; <span id="leader-pill">leader ?</span></span>
+</header>
+
+<h2>Nodes</h2>
+<div class="tablewrap">
+  <table>
+    <thead><tr><th>node</th><th class="l">role</th><th>term</th><th>commit</th><th>applied</th><th>last log</th><th>snapshot</th><th>keys</th><th class="l">replication (from leader)</th><th></th></tr></thead>
+    <tbody id="nodes"></tbody>
+  </table>
+</div>
+<p class="hint" id="admin-hint">Stop the leader to see an election. Writes keep working while 2 of 3 nodes are up.</p>
+
+<div class="cols">
+  <div>
+    <h2>Key-value console</h2>
+    <div class="row">
+      <input id="key" placeholder="key" value="greeting" style="flex:1" />
+      <input id="value" placeholder="value" value="hello raft" style="flex:2" />
     </div>
-    <div class="panel">
-      <h3>Cluster events</h3>
-      <p class="hint" style="margin-top:0">Stop the leader and watch the remaining nodes hold an election. Writes keep working as long as a majority is up.</p>
-      <div class="log" id="events"></div>
+    <div class="row" style="margin-top:6px">
+      <button onclick="kv('PUT')">PUT</button>
+      <button onclick="kv('GET')">GET</button>
+      <button onclick="kv('DELETE')">DELETE</button>
+      <button onclick="burst()">Write 100 keys</button>
     </div>
+    <div class="log" id="kvlog"></div>
   </div>
+  <div>
+    <h2>Events</h2>
+    <div class="log" id="events" style="height:296px"></div>
+  </div>
+</div>
 </main>
 <script>
 // Everything rendered from server data uses textContent (no HTML injection).
@@ -117,8 +123,8 @@ function detectEvents() {
     const role = roleOf(n);
     if (p) {
       if (p.role !== role) {
-        if (role === 'LEADER') logTo('#events', `${n.id} became LEADER (term ${n.term})`, 'ev-leader');
-        else if (role === 'DOWN') logTo('#events', `${n.id} is DOWN`, 'ev-down');
+        if (role === 'LEADER') logTo('#events', `${n.id} became leader (term ${n.term})`, 'ev-leader');
+        else if (role === 'DOWN') logTo('#events', `${n.id} is down`, 'ev-down');
         else if (p.role === 'DOWN') logTo('#events', `${n.id} is back as ${role}`, 'ev-ok');
         else if (role === 'CANDIDATE') logTo('#events', `${n.id} started an election (term ${n.term})`);
       }
@@ -134,34 +140,34 @@ function render() {
   const box = $('#nodes');
   box.replaceChildren();
   const admin = nodes.some((n) => n.admin);
-  $('#admin-hint').textContent = admin ? '' : 'Stop/Start buttons are disabled: start nodes with --enable-admin true to enable failure injection.';
+  if (!admin) $('#admin-hint').textContent = 'Stop/Start are disabled: start the nodes with --enable-admin true to allow failure injection.';
+  const match = leader && leader.matchIndex ? leader.matchIndex : {};
+  const fmt = (v) => (v === undefined || v === null ? '-' : String(v));
   for (const n of nodes) {
     const role = roleOf(n);
-    const card = el('div', 'node ' + role + (role === 'DOWN' ? ' down' : ''));
-    const h = el('h2', null, n.id);
-    h.append(el('span', 'role ' + role, role));
-    card.append(h);
-    const dl = el('dl');
-    const add = (k, v) => { dl.append(el('dt', null, k), el('dd', null, v === undefined || v === null ? '—' : String(v))); };
-    add('term', n.term); add('commit', n.commitIndex); add('applied', n.lastApplied);
-    add('last log', n.lastLogIndex); add('snapshot', n.snapshotIndex); add('keys', n.keys);
-    card.append(dl);
-    if (role === 'LEADER' && n.matchIndex) {
-      for (const [peer, match] of Object.entries(n.matchIndex)) {
-        card.append(el('div', 'repl', `${peer} replicated ${match}/${n.lastLogIndex}`));
-        const bar = el('div', 'bar'); const fill = el('span');
-        fill.style.width = (n.lastLogIndex ? Math.min(100, (match / n.lastLogIndex) * 100) : 0) + '%';
-        bar.append(fill); card.append(bar);
-      }
-    }
+    const tr = el('tr', role);
+    const td = (v, cls) => { const c = el('td', cls, v); tr.append(c); return c; };
+    td(n.id);
+    td(role.toLowerCase(), 'l r-' + role);
+    td(fmt(n.term)); td(fmt(n.commitIndex)); td(fmt(n.lastApplied)); td(fmt(n.lastLogIndex)); td(fmt(n.snapshotIndex)); td(fmt(n.keys));
+    const rc = td('', 'l');
+    if (role === 'LEADER') rc.textContent = 'self';
+    else if (leader && match[n.id] !== undefined) {
+      const wrap = el('span', 'repl');
+      const bar = el('span', 'bar'); const fill = el('span');
+      fill.style.width = (leader.lastLogIndex ? Math.min(100, (match[n.id] / leader.lastLogIndex) * 100) : 0) + '%';
+      bar.append(fill);
+      wrap.append(bar, el('span', null, match[n.id] + '/' + leader.lastLogIndex));
+      rc.append(wrap);
+    } else rc.textContent = '-';
     const btns = el('div', 'row');
-    const stop = el('button', 'danger', 'Stop'); stop.disabled = !n.admin || role === 'DOWN' || n.unreachable;
+    const stop = el('button', null, 'Stop'); stop.disabled = !n.admin || role === 'DOWN' || n.unreachable;
     stop.onclick = () => admin_(n, 'stop');
-    const start = el('button', 'go', 'Start'); start.disabled = !n.admin || role !== 'DOWN' || n.unreachable;
+    const start = el('button', null, 'Start'); start.disabled = !n.admin || role !== 'DOWN' || n.unreachable;
     start.onclick = () => admin_(n, 'start');
     btns.append(stop, start);
-    card.append(btns);
-    box.append(card);
+    td('').append(btns);
+    box.append(tr);
   }
 }
 
@@ -177,7 +183,7 @@ function leaderUrl() {
 
 async function kv(method, key = $('#key').value, value = $('#value').value, quiet = false) {
   const url = leaderUrl();
-  if (!url) { logTo('#kvlog', 'no leader right now (election in progress?), try again', 'ev-down'); return; }
+  if (!url) { logTo('#kvlog', 'no leader right now (election in progress), try again', 'ev-down'); return; }
   const headers = method === 'GET' ? {} : { 'X-Client-Id': clientId, 'X-Request-Id': String(++seq) };
   const t = performance.now();
   try {
