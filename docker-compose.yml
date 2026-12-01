@@ -1,0 +1,27 @@
+# A 3-node RaftKV cluster.  docker compose up --build   ->  dashboard at http://localhost:9001
+x-node: &node
+  build: .
+  image: raftkv:latest
+  restart: unless-stopped
+
+services:
+  n1:
+    <<: *node
+    command: ["node", "--id", "n1", "--port", "9000", "--peers", "n1=http://n1:9000,n2=http://n2:9000,n3=http://n3:9000", "--data", "/data", "--enable-admin", "true"]
+    ports: ["9001:9000"]
+    volumes: ["n1-data:/data"]
+  n2:
+    <<: *node
+    command: ["node", "--id", "n2", "--port", "9000", "--peers", "n1=http://n1:9000,n2=http://n2:9000,n3=http://n3:9000", "--data", "/data", "--enable-admin", "true"]
+    ports: ["9002:9000"]
+    volumes: ["n2-data:/data"]
+  n3:
+    <<: *node
+    command: ["node", "--id", "n3", "--port", "9000", "--peers", "n1=http://n1:9000,n2=http://n2:9000,n3=http://n3:9000", "--data", "/data", "--enable-admin", "true"]
+    ports: ["9003:9000"]
+    volumes: ["n3-data:/data"]
+
+volumes:
+  n1-data:
+  n2-data:
+  n3-data:
